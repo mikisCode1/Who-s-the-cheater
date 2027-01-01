@@ -5,92 +5,172 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Who's Cheating?</title>
   <script src="/socket.io/socket.io.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg: #0b0e14;
+      --card: #151923;
+      --surface: #1e2433;
+      --border: #2a3244;
+      --primary: #5865f2;
+      --primary-hover: #4752c4;
+      --success: #23a559;
+      --success-bg: rgba(35, 165, 89, 0.14);
+      --danger: #f23f43;
+      --danger-bg: rgba(242, 63, 67, 0.14);
+      --warning: #f0b232;
+      --text: #f2f3f5;
+      --muted: #949ba4;
+    }
+    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     body {
-      background: #111827; color: #f9fafb; margin: 0;
+      background: radial-gradient(circle at top, #171d2b 0%, var(--bg) 70%);
+      color: var(--text); margin: 0;
       display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px;
     }
     .card {
-      background: #1f2937; padding: 24px; border-radius: 16px;
-      width: 100%; max-width: 440px; box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      background: var(--card); border: 1px solid var(--border);
+      padding: 28px; border-radius: 20px;
+      width: 100%; max-width: 460px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     }
-    h1, h2 { margin-top: 0; text-align: center; }
+    h1 { margin: 0 0 6px; text-align: center; font-size: 26px; font-weight: 900; letter-spacing: -0.5px; }
+    h2 { margin: 0 0 14px; text-align: center; font-size: 20px; font-weight: 800; }
+    h3 { margin: 18px 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .subtitle { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 22px; }
     input {
-      width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px;
-      border: 1px solid #374151; background: #111827; color: white; font-size: 16px;
+      width: 100%; padding: 13px 14px; margin-bottom: 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 15px; font-weight: 600; outline: none; transition: border-color 0.15s;
     }
+    input:focus { border-color: var(--primary); }
     button {
-      width: 100%; padding: 12px; border: none; border-radius: 8px;
-      background: #6366f1; color: white; font-size: 16px; font-weight: bold;
-      cursor: pointer; margin-bottom: 8px;
+      width: 100%; padding: 13px 16px; border: none; border-radius: 10px;
+      background: var(--primary); color: white; font-size: 15px; font-weight: 700;
+      cursor: pointer; margin-bottom: 10px; transition: transform 0.08s, background 0.15s, opacity 0.15s;
+      display: flex; justify-content: center; align-items: center; gap: 8px;
     }
-    button:hover { background: #4f46e5; }
-    button.secondary { background: #374151; }
-    button.danger { background: #ef4444; }
-    .hidden { display: none; }
-    .badge {
-      display: inline-block; padding: 4px 10px; border-radius: 999px;
-      background: #374151; font-size: 13px; margin-bottom: 12px;
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: var(--surface); border: 1px solid var(--border); }
+    button.secondary:hover:not(:disabled) { background: #272f42; }
+    button.success { background: var(--success); }
+    button.success:hover:not(:disabled) { background: #1d8a4a; }
+    button.danger { background: var(--danger-bg); color: #ff7b7e; border: 1px solid rgba(242, 63, 67, 0.35); }
+    button.danger.active { background: var(--danger); color: white; border-color: var(--danger); }
+    .hidden { display: none !important; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .pill {
+      padding: 5px 12px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--muted);
     }
+    .pill strong { color: var(--text); letter-spacing: 1px; }
     .secret-box {
-      background: #111827; border: 2px dashed #6366f1; padding: 16px;
-      border-radius: 12px; text-align: center; margin-bottom: 16px;
+      background: var(--surface); border: 2px solid var(--primary); padding: 18px;
+      border-radius: 14px; text-align: center; margin-bottom: 16px;
+      box-shadow: inset 0 0 24px rgba(88, 101, 242, 0.12);
     }
-    .secret-box.cheater { border-color: #ef4444; }
-    .word { font-size: 28px; font-weight: 800; letter-spacing: 1px; margin-top: 4px; }
+    .secret-box.cheater {
+      border-color: var(--danger);
+      box-shadow: inset 0 0 24px rgba(242, 63, 67, 0.16);
+    }
+    .word { font-size: 28px; font-weight: 900; letter-spacing: 1px; margin-top: 4px; }
+    .cheater .word { color: #ff7b7e; }
     .player-item {
-      padding: 10px 14px; background: #111827; border-radius: 8px;
-      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 14px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px;
     }
-    .active-turn { border: 2px solid #10b981; background: #064e3b; }
-    .error { color: #f87171; text-align: center; margin-bottom: 10px; font-size: 14px; }
+    .active-turn {
+      border-color: var(--success); background: var(--success-bg);
+      box-shadow: 0 0 16px rgba(35, 165, 89, 0.18);
+    }
+    .speaking-tag {
+      background: var(--success); color: white; font-size: 11px; font-weight: 800;
+      padding: 3px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .divider {
+      display: flex; align-items: center; text-align: center; color: var(--muted);
+      font-size: 12px; font-weight: 700; margin: 14px 0;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; border-bottom: 1px solid var(--border);
+    }
+    .divider span { padding: 0 10px; }
+    .error {
+      background: var(--danger-bg); color: #ff7b7e; border: 1px solid rgba(242, 63, 67, 0.3);
+      padding: 10px; border-radius: 10px; text-align: center; margin-bottom: 14px; font-size: 13px; font-weight: 600;
+    }
+    .vote-bar-wrap { margin-top: 12px; }
+    .vote-progress-track {
+      width: 100%; height: 6px; background: var(--surface); border-radius: 999px; overflow: hidden; margin-top: 6px;
+    }
+    .vote-progress-fill {
+      height: 100%; background: var(--danger); transition: width 0.2s ease;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <div id="error" class="error"></div>
+    <div id="error" class="error hidden"></div>
 
     <!-- HOME SCREEN -->
     <div id="homeScreen">
       <h1>🕵️ Who's Cheating?</h1>
-      <input id="nameInput" placeholder="Your Discord Name" maxlength="16" />
-      <button onclick="createRoom()">Create Room</button>
-      <hr style="border-color:#374151; margin: 16px 0;" />
-      <input id="codeInput" placeholder="4-Letter Room Code" maxlength="4" style="text-transform:uppercase;" />
-      <button class="secondary" onclick="joinRoom()">Join Room</button>
+      <div class="subtitle">Everyone gets the secret word except one player. Say 1 word per turn in Discord.</div>
+      <input id="nameInput" placeholder="Enter your Discord name" maxlength="16" />
+      <button onclick="createRoom()">✨ Create New Room</button>
+      <div class="divider"><span>OR JOIN A FRIEND</span></div>
+      <input id="codeInput" placeholder="4-Letter Room Code (e.g. ABCD)" maxlength="4" style="text-transform:uppercase; letter-spacing: 2px; text-align: center;" />
+      <button class="secondary" onclick="joinRoom()">🚪 Join Room</button>
     </div>
 
     <!-- LOBBY SCREEN -->
     <div id="lobbyScreen" class="hidden">
-      <div style="text-align:center;">
-        <span class="badge">ROOM CODE: <strong id="roomCodeDisplay"></strong></span>
+      <div class="top-bar">
+        <span class="pill">CODE: <strong id="roomCodeDisplay"></strong></span>
+        <span class="pill"><span id="playerCountDisplay">0</span> Players</span>
       </div>
-      <h2>Players in Lobby</h2>
+      <h2>Lobby</h2>
       <div id="lobbyPlayers"></div>
-      <button id="startBtn" class="hidden" onclick="socket.emit('startGame')">Start Game (3+ Players)</button>
-      <p id="waitingHostMsg" style="text-align:center; color:#9ca3af;">Waiting for host to start...</p>
+      <button id="startBtn" class="success hidden" onclick="socket.emit('startGame')">🚀 Start Game</button>
+      <p id="waitingHostMsg" class="subtitle" style="margin-top:12px; margin-bottom:0;">Waiting for host to start the game...</p>
     </div>
 
     <!-- GAMEPLAY SCREEN -->
     <div id="gameScreen" class="hidden">
-      <div style="text-align:center;">
-        <span class="badge">Round <span id="roundNum">1</span> • Say 1 Word in Discord</span>
+      <div class="top-bar">
+        <span class="pill">ROUND <strong id="roundNum">1</strong></span>
+        <span class="pill">1 WORD PER TURN</span>
       </div>
       <div id="secretBox" class="secret-box">
-        <div id="roleLabel" style="font-size:13px; color:#9ca3af;">SECRET WORD</div>
+        <div id="roleLabel" style="font-size:11px; font-weight:800; letter-spacing:1px; color:var(--muted);">YOUR SECRET WORD</div>
         <div id="secretWord" class="word">---</div>
       </div>
       <h3>Speaking Order</h3>
       <div id="turnList"></div>
-      <button id="doneSpeakingBtn" class="hidden" onclick="socket.emit('nextTurn')">✅ I Said My Word</button>
-      <button id="startVoteBtn" class="danger hidden" onclick="socket.emit('startVoting')">🗳️ Call a Vote</button>
+
+      <div style="margin-top: 16px;">
+        <button id="doneSpeakingBtn" class="success hidden" onclick="socket.emit('nextTurn')">✅ I Already Said My Word</button>
+        <button id="waitingTurnBtn" class="secondary hidden" disabled>⏳ Waiting for <span id="currentSpeakerName">...</span></button>
+
+        <div class="vote-bar-wrap">
+          <button id="callVoteBtn" class="danger" onclick="socket.emit('toggleCallVote')">
+            🗳️ Call a Vote (<span id="voteCallCount">0</span>/<span id="voteCallNeeded">4</span>)
+          </button>
+          <div class="vote-progress-track">
+            <div id="voteCallFill" class="vote-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- VOTING SCREEN -->
     <div id="votingScreen" class="hidden">
-      <h2>Who is the Cheater?</h2>
-      <p style="text-align:center; color:#9ca3af;" id="voteProgress">0 / 0 voted</p>
+      <h2>🚨 Who is the Cheater?</h2>
+      <div class="subtitle" id="voteProgress">0 / 0 voted</div>
       <div id="voteButtons"></div>
     </div>
 
@@ -98,21 +178,28 @@
     <div id="resultsScreen" class="hidden">
       <h2 id="resultHeadline">Results</h2>
       <div class="secret-box">
-        <div>The Cheater was: <strong id="revealCheater"></strong></div>
-        <div style="margin-top:8px;">The Secret Word was: <strong id="revealWord"></strong></div>
+        <div style="font-size:13px; color:var(--muted);">THE CHEATER WAS</div>
+        <div style="font-size:22px; font-weight:900; color:#ff7b7e; margin:4px 0 12px;" id="revealCheater"></div>
+        <div style="font-size:13px; color:var(--muted);">THE SECRET WORD WAS</div>
+        <div style="font-size:22px; font-weight:900; color:var(--text); margin-top:4px;" id="revealWord"></div>
       </div>
-      <button id="playAgainBtn" class="hidden" onclick="socket.emit('backToLobby')">Back to Lobby</button>
+      <h3>Vote Breakdown</h3>
+      <div id="voteBreakdownList"></div>
+      <button id="playAgainBtn" class="hidden" style="margin-top:12px;" onclick="socket.emit('backToLobby')">🔄 Back to Lobby</button>
     </div>
   </div>
 
   <script>
     const socket = io();
     let myId = null;
-    let currentRoom = null;
     let hasVoted = false;
 
     socket.on('connect', () => { myId = socket.id; });
-    socket.on('errorMsg', (msg) => { document.getElementById('error').innerText = msg; });
+    socket.on('errorMsg', (msg) => {
+      const el = document.getElementById('error');
+      el.innerText = msg;
+      el.classList.remove('hidden');
+    });
 
     function createRoom() {
       const name = document.getElementById('nameInput').value;
@@ -135,22 +222,25 @@
         wordEl.innerText = '🚨 CHEATER';
       } else {
         box.classList.remove('cheater');
-        label.innerText = 'SECRET WORD';
+        label.innerText = 'YOUR SECRET WORD';
         wordEl.innerText = word.toUpperCase();
       }
     });
 
     socket.on('roomUpdate', (room) => {
-      currentRoom = room;
-      document.getElementById('error').innerText = '';
+      document.getElementById('error').classList.add('hidden');
       showScreen(room.state);
       const isHost = room.host === myId;
 
       if (room.state === 'LOBBY') {
         hasVoted = false;
         document.getElementById('roomCodeDisplay').innerText = room.code;
+        document.getElementById('playerCountDisplay').innerText = room.players.length;
         document.getElementById('lobbyPlayers').innerHTML = room.players
-          .map(p => `<div class="player-item"><span>${p.name}</span>${p.id === room.host ? '👑' : ''}</div>`)
+          .map(p => `<div class="player-item">
+            <span>${p.name} ${p.id === myId ? '<span style="color:var(--muted); font-size:12px;">(You)</span>' : ''}</span>
+            <span>${p.id === room.host ? '👑 Host' : ''}</span>
+          </div>`)
           .join('');
         document.getElementById('startBtn').classList.toggle('hidden', !isHost);
         document.getElementById('waitingHostMsg').classList.toggle('hidden', isHost);
@@ -159,28 +249,46 @@
       if (room.state === 'PLAYING') {
         document.getElementById('roundNum').innerText = room.round;
         const activePlayer = room.turnOrder[room.turnIndex];
+
         document.getElementById('turnList').innerHTML = room.turnOrder.map((p, idx) => {
           const isTurn = idx === room.turnIndex;
           return `<div class="player-item ${isTurn ? 'active-turn' : ''}">
-            <span>${idx + 1}. ${p.name}</span>
-            <span>${isTurn ? '🎙️ Speaking' : ''}</span>
+            <span>${idx + 1}. ${p.name} ${p.id === myId ? '(You)' : ''}</span>
+            ${isTurn ? '<span class="speaking-tag">🎙️ Speaking</span>' : ''}
           </div>`;
         }).join('');
 
-        const canAdvance = activePlayer && (activePlayer.id === myId || isHost);
-        document.getElementById('doneSpeakingBtn').classList.toggle('hidden', !canAdvance);
-        document.getElementById('startVoteBtn').classList.toggle('hidden', !isHost);
+        const isMyTurn = activePlayer && activePlayer.id === myId;
+        document.getElementById('doneSpeakingBtn').classList.toggle('hidden', !isMyTurn);
+        document.getElementById('waitingTurnBtn').classList.toggle('hidden', isMyTurn);
+        if (activePlayer) {
+          document.getElementById('currentSpeakerName').innerText = activePlayer.name + '...';
+        }
+
+        const callerCount = room.voteCallers.length;
+        const needed = room.votesNeededToStart;
+        const iVotedToCall = room.voteCallers.includes(myId);
+
+        document.getElementById('voteCallCount').innerText = callerCount;
+        document.getElementById('voteCallNeeded').innerText = needed;
+        document.getElementById('voteCallFill').style.width = `${Math.min(100, (callerCount / needed) * 100)}%`;
+
+        const callBtn = document.getElementById('callVoteBtn');
+        callBtn.classList.toggle('active', iVotedToCall);
+        callBtn.innerHTML = iVotedToCall
+          ? `✅ Voted to Start Vote (${callerCount}/${needed}) — Click to Cancel`
+          : `🗳️ Call a Vote (${callerCount}/${needed})`;
       }
 
       if (room.state === 'VOTING') {
-        document.getElementById('voteProgress').innerText = `${room.voteCount} / ${room.players.length} voted`;
+        document.getElementById('voteProgress').innerText = `${room.voteCount} of ${room.players.length} players have voted`;
         const container = document.getElementById('voteButtons');
         if (!hasVoted) {
           container.innerHTML = room.players.map(p =>
-            `<button class="secondary" onclick="vote('${p.id}')">${p.name}</button>`
+            `<button class="secondary" onclick="vote('${p.id}')">🎯 ${p.name}</button>`
           ).join('');
         } else {
-          container.innerHTML = `<p style="text-align:center;">Vote locked in! Waiting for others...</p>`;
+          container.innerHTML = `<div class="player-item" style="justify-content:center; color:var(--success);">✅ Vote locked in! Waiting for everyone else...</div>`;
         }
       }
 
@@ -189,12 +297,19 @@
       }
     });
 
-    socket.on('gameResults', ({ cheaterName, word, caught }) => {
+    socket.on('gameResults', ({ cheaterName, word, caught, voteBreakdown }) => {
       document.getElementById('resultHeadline').innerText = caught
         ? '🎉 Cheater Caught!'
         : '😈 The Cheater Escaped!';
       document.getElementById('revealCheater').innerText = cheaterName;
-      document.getElementById('revealWord').innerText = word;
+      document.getElementById('revealWord').innerText = word.toUpperCase();
+
+      document.getElementById('voteBreakdownList').innerHTML = voteBreakdown.map(item => `
+        <div class="player-item">
+          <span>${item.name} ${item.isCheater ? '🚨' : ''}</span>
+          <span>${item.votes} vote${item.votes === 1 ? '' : 's'}</span>
+        </div>
+      `).join('');
     });
 
     function vote(targetId) {
