@@ -6,111 +6,36 @@
   <title>Who's Cheating?</title>
   <script src="/socket.io/socket.io.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg: #0b0e14;
-      --card: #151923;
-      --surface: #1e2433;
-      --border: #2a3244;
-      --primary: #5865f2;
-      --primary-hover: #4752c4;
-      --success: #23a559;
-      --success-bg: rgba(35, 165, 89, 0.14);
-      --danger: #f23f43;
-      --danger-bg: rgba(242, 63, 67, 0.14);
-      --warning: #f0b232;
-      --text: #f2f3f5;
-      --muted: #949ba4;
-    }
-    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    body {
-      background: radial-gradient(circle at top, #171d2b 0%, var(--bg) 70%);
-      color: var(--text); margin: 0;
-      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px;
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      padding: 28px; border-radius: 20px;
-      width: 100%; max-width: 460px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-    }
-    h1 { margin: 0 0 6px; text-align: center; font-size: 26px; font-weight: 900; letter-spacing: -0.5px; }
-    h2 { margin: 0 0 14px; text-align: center; font-size: 20px; font-weight: 800; }
-    h3 { margin: 18px 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-    .subtitle { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 22px; }
-    input {
-      width: 100%; padding: 13px 14px; margin-bottom: 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-size: 15px; font-weight: 600; outline: none; transition: border-color 0.15s;
-    }
-    input:focus { border-color: var(--primary); }
-    button {
-      width: 100%; padding: 13px 16px; border: none; border-radius: 10px;
-      background: var(--primary); color: white; font-size: 15px; font-weight: 700;
-      cursor: pointer; margin-bottom: 10px; transition: transform 0.08s, background 0.15s, opacity 0.15s;
-      display: flex; justify-content: center; align-items: center; gap: 8px;
-    }
-    button:hover:not(:disabled) { background: var(--primary-hover); }
-    button:active:not(:disabled) { transform: scale(0.98); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.secondary { background: var(--surface); border: 1px solid var(--border); }
-    button.secondary:hover:not(:disabled) { background: #272f42; }
-    button.success { background: var(--success); }
-    button.success:hover:not(:disabled) { background: #1d8a4a; }
-    button.danger { background: var(--danger-bg); color: #ff7b7e; border: 1px solid rgba(242, 63, 67, 0.35); }
-    button.danger.active { background: var(--danger); color: white; border-color: var(--danger); }
-    .hidden { display: none !important; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .pill {
-      padding: 5px 12px; border-radius: 999px; background: var(--surface);
-      border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--muted);
-    }
-    .pill strong { color: var(--text); letter-spacing: 1px; }
-    .secret-box {
-      background: var(--surface); border: 2px solid var(--primary); padding: 18px;
-      border-radius: 14px; text-align: center; margin-bottom: 16px;
-      box-shadow: inset 0 0 24px rgba(88, 101, 242, 0.12);
-    }
-    .secret-box.cheater {
-      border-color: var(--danger);
-      box-shadow: inset 0 0 24px rgba(242, 63, 67, 0.16);
-    }
-    .word { font-size: 28px; font-weight: 900; letter-spacing: 1px; margin-top: 4px; }
-    .cheater .word { color: #ff7b7e; }
-    .player-item {
-      padding: 11px 14px; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; margin-bottom: 8px;
-      display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px;
-    }
-    .active-turn {
-      border-color: var(--success); background: var(--success-bg);
-      box-shadow: 0 0 16px rgba(35, 165, 89, 0.18);
-    }
-    .speaking-tag {
-      background: var(--success); color: white; font-size: 11px; font-weight: 800;
-      padding: 3px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .divider {
-      display: flex; align-items: center; text-align: center; color: var(--muted);
-      font-size: 12px; font-weight: 700; margin: 14px 0;
-    }
-    .divider::before, .divider::after {
-      content: ''; flex: 1; border-bottom: 1px solid var(--border);
-    }
-    .divider span { padding: 0 10px; }
-    .error {
-      background: var(--danger-bg); color: #ff7b7e; border: 1px solid rgba(242, 63, 67, 0.3);
-      padding: 10px; border-radius: 10px; text-align: center; margin-bottom: 14px; font-size: 13px; font-weight: 600;
-    }
-    .vote-bar-wrap { margin-top: 12px; }
-    .vote-progress-track {
-      width: 100%; height: 6px; background: var(--surface); border-radius: 999px; overflow: hidden; margin-top: 6px;
-    }
-    .vote-progress-fill {
-      height: 100%; background: var(--danger); transition: width 0.2s ease;
-    }
-  </style>
+:root{--felt:#2a1e4a;--card:#fff;--ink:#1d1533;--soft:#efecf6;--muted:#6b6483;--gold:#ffc53d;--red:#c9303a;--green:#147d5b}
+*{box-sizing:border-box;font-family:'Bricolage Grotesque',system-ui,sans-serif}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--felt);color:var(--ink)}
+.card{width:100%;max-width:440px;background:var(--card);border-radius:24px;padding:28px;box-shadow:10px 10px 0 #150e29}
+h1{font-size:44px;line-height:1;margin:0 0 12px;font-weight:800;letter-spacing:-1px}
+h2{font-size:28px;margin:0 0 12px}h3{font-size:16px;margin:20px 0 8px}
+.subtitle{margin-bottom:20px;line-height:1.5}
+input,button{width:100%;padding:14px;border-radius:12px;font-size:16px;font-weight:600;margin-bottom:10px}
+input{border:2px solid var(--soft);background:var(--soft);color:var(--ink)}
+button{border:0;background:var(--ink);color:#fff;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.15)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.secondary{background:var(--soft);color:var(--ink)}.success{background:var(--green)}
+.danger{background:#fff;color:var(--red);border:2px solid var(--red);margin-bottom:0}.danger.active{background:var(--red);color:#fff}
+.hidden{display:none!important}
+.top-bar{display:flex;justify-content:space-between;margin-bottom:16px;font-weight:600;color:var(--muted)}
+.top-bar strong{color:var(--ink);letter-spacing:2px}
+.secret-box{background:var(--gold);border-radius:18px;padding:26px 16px;text-align:center;transform:rotate(-1.5deg);box-shadow:0 6px 0 #b98508;margin-bottom:20px}
+.secret-box.cheater{background:var(--red);color:#fff;box-shadow:0 6px 0 #7d1820}
+.word{font-size:36px;font-weight:800;overflow-wrap:anywhere}
+.player-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-radius:12px;background:var(--soft);margin-bottom:8px;font-weight:600}
+.active-turn{background:var(--green);color:#fff}
+.error{background:#fde8e9;color:var(--red);padding:12px;border-radius:12px;margin-bottom:12px;font-weight:600}
+.vote-progress-track{height:6px;background:var(--soft);border-radius:9px;margin-top:8px;overflow:hidden}
+.vote-progress-fill{height:100%;background:var(--red)}
+#voiceBar{border-top:2px dashed var(--soft);margin-top:20px;padding-top:16px}
+.row{display:flex;gap:8px}#voiceStatus{font-size:14px;color:var(--muted)}
+</style>
 </head>
 <body>
   <div class="card">
@@ -118,48 +43,46 @@
 
     <!-- HOME SCREEN -->
     <div id="homeScreen">
-      <h1>🕵️ Who's Cheating?</h1>
-      <div class="subtitle">Everyone gets the secret word except one player. Say 1 word per turn in Discord.</div>
-      <input id="nameInput" placeholder="Enter your Discord name" maxlength="16" />
-      <button onclick="createRoom()">✨ Create New Room</button>
-      <div class="divider"><span>OR JOIN A FRIEND</span></div>
-      <input id="codeInput" placeholder="4-Letter Room Code (e.g. ABCD)" maxlength="4" style="text-transform:uppercase; letter-spacing: 2px; text-align: center;" />
-      <button class="secondary" onclick="joinRoom()">🚪 Join Room</button>
+      <h1>Who’s cheating?</h1>
+      <div class="subtitle">Everyone gets the secret word except one player. Join voice chat, say one word on your turn, then vote out the faker.</div>
+      <input id="nameInput" placeholder="Your name" maxlength="16" />
+      <button onclick="createRoom()">Create a room</button>
+      <div class="divider"><span>or join a friend</span></div>
+      <input id="codeInput" placeholder="Room code" maxlength="4" style="text-transform:uppercase; letter-spacing: 2px; text-align: center;" />
+      <button class="secondary" onclick="joinRoom()">Join room</button>
     </div>
 
     <!-- LOBBY SCREEN -->
     <div id="lobbyScreen" class="hidden">
       <div class="top-bar">
-        <span class="pill">CODE: <strong id="roomCodeDisplay"></strong></span>
-        <span class="pill"><span id="playerCountDisplay">0</span> Players</span>
+        <span class="pill" >Room <strong id="roomCodeDisplay"></strong></span>
+        <span class="pill" ><span id="playerCountDisplay">0</span> Players</span>
       </div>
       <h2>Lobby</h2>
       <div id="lobbyPlayers"></div>
-      <button id="startBtn" class="success hidden" onclick="socket.emit('startGame')">🚀 Start Game</button>
+      <button id="startBtn" class="success hidden" onclick="socket.emit('startGame')">Start game</button>
       <p id="waitingHostMsg" class="subtitle" style="margin-top:12px; margin-bottom:0;">Waiting for host to start the game...</p>
     </div>
 
     <!-- GAMEPLAY SCREEN -->
     <div id="gameScreen" class="hidden">
       <div class="top-bar">
-        <span class="pill">ROUND <strong id="roundNum">1</strong></span>
-        <span class="pill">1 WORD PER TURN</span>
+        <span class="pill" >Round <strong id="roundNum">1</strong></span>
+        <span class="pill" >One word per turn</span>
       </div>
       <div id="secretBox" class="secret-box">
-        <div id="roleLabel" style="font-size:11px; font-weight:800; letter-spacing:1px; color:var(--muted);">YOUR SECRET WORD</div>
+        <div id="roleLabel" style="font-size:11px; font-weight:800; letter-spacing:1px; ">Your secret word</div>
         <div id="secretWord" class="word">---</div>
       </div>
-      <h3>Speaking Order</h3>
+      <h3>Speaking order</h3>
       <div id="turnList"></div>
 
       <div style="margin-top: 16px;">
-        <button id="doneSpeakingBtn" class="success hidden" onclick="socket.emit('nextTurn')">✅ I Already Said My Word</button>
-        <button id="waitingTurnBtn" class="secondary hidden" disabled>⏳ Waiting for <span id="currentSpeakerName">...</span></button>
+        <button id="doneSpeakingBtn" class="success hidden" onclick="socket.emit('nextTurn')">I’ve said my word</button>
+        <button id="waitingTurnBtn" class="secondary hidden" disabled>Waiting for <span id="currentSpeakerName">...</span></button>
 
         <div class="vote-bar-wrap">
-          <button id="callVoteBtn" class="danger" onclick="socket.emit('toggleCallVote')">
-            🗳️ Call a Vote (<span id="voteCallCount">0</span>/<span id="voteCallNeeded">4</span>)
-          </button>
+          <button id="callVoteBtn" class="danger" onclick="socket.emit('toggleCallVote')">Call a vote</button>
           <div class="vote-progress-track">
             <div id="voteCallFill" class="vote-progress-fill" style="width: 0%;"></div>
           </div>
@@ -169,7 +92,7 @@
 
     <!-- VOTING SCREEN -->
     <div id="votingScreen" class="hidden">
-      <h2>🚨 Who is the Cheater?</h2>
+      <h2>Who is the cheater?</h2>
       <div class="subtitle" id="voteProgress">0 / 0 voted</div>
       <div id="voteButtons"></div>
     </div>
@@ -178,14 +101,21 @@
     <div id="resultsScreen" class="hidden">
       <h2 id="resultHeadline">Results</h2>
       <div class="secret-box">
-        <div style="font-size:13px; color:var(--muted);">THE CHEATER WAS</div>
-        <div style="font-size:22px; font-weight:900; color:#ff7b7e; margin:4px 0 12px;" id="revealCheater"></div>
-        <div style="font-size:13px; color:var(--muted);">THE SECRET WORD WAS</div>
-        <div style="font-size:22px; font-weight:900; color:var(--text); margin-top:4px;" id="revealWord"></div>
+        <div style="font-size:13px; ">The cheater was</div>
+        <div style="font-size:22px; font-weight:900; color:var(--ink); margin:4px 0 12px;" id="revealCheater"></div>
+        <div style="font-size:13px; ">The secret word was</div>
+        <div style="font-size:22px; font-weight:900; color:var(--ink); margin-top:4px;" id="revealWord"></div>
       </div>
-      <h3>Vote Breakdown</h3>
+      <h3>Votes</h3>
       <div id="voteBreakdownList"></div>
-      <button id="playAgainBtn" class="hidden" style="margin-top:12px;" onclick="socket.emit('backToLobby')">🔄 Back to Lobby</button>
+      <button id="playAgainBtn" class="hidden" style="margin-top:12px;" onclick="socket.emit('backToLobby')">Back to lobby</button>
+    </div>
+    <div id="voiceBar" class="hidden">
+      <div class="row">
+        <button id="voiceBtn" class="secondary">Join voice chat</button>
+        <button id="muteBtn" class="hidden">Mute</button>
+      </div>
+      <div id="voiceStatus" role="status">Your mic is off.</div>
     </div>
   </div>
 
@@ -200,6 +130,10 @@
       el.innerText = msg;
       el.classList.remove('hidden');
     });
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    }
 
     function createRoom() {
       const name = document.getElementById('nameInput').value;
@@ -218,11 +152,11 @@
       const wordEl = document.getElementById('secretWord');
       if (isCheater) {
         box.classList.add('cheater');
-        label.innerText = 'YOU ARE THE';
-        wordEl.innerText = '🚨 CHEATER';
+        label.innerText = 'You are the';
+        wordEl.innerText = 'Cheater';
       } else {
         box.classList.remove('cheater');
-        label.innerText = 'YOUR SECRET WORD';
+        label.innerText = 'Your secret word';
         wordEl.innerText = word.toUpperCase();
       }
     });
@@ -230,6 +164,7 @@
     socket.on('roomUpdate', (room) => {
       document.getElementById('error').classList.add('hidden');
       showScreen(room.state);
+      document.getElementById('voiceBar').classList.remove('hidden');
       const isHost = room.host === myId;
 
       if (room.state === 'LOBBY') {
@@ -238,8 +173,8 @@
         document.getElementById('playerCountDisplay').innerText = room.players.length;
         document.getElementById('lobbyPlayers').innerHTML = room.players
           .map(p => `<div class="player-item">
-            <span>${p.name} ${p.id === myId ? '<span style="color:var(--muted); font-size:12px;">(You)</span>' : ''}</span>
-            <span>${p.id === room.host ? '👑 Host' : ''}</span>
+            <span>${esc(p.name)} ${p.id === myId ? '<span style=" font-size:12px;">(You)</span>' : ''}</span>
+            <span>${p.id === room.host ? 'Host' : ''}</span>
           </div>`)
           .join('');
         document.getElementById('startBtn').classList.toggle('hidden', !isHost);
@@ -253,8 +188,8 @@
         document.getElementById('turnList').innerHTML = room.turnOrder.map((p, idx) => {
           const isTurn = idx === room.turnIndex;
           return `<div class="player-item ${isTurn ? 'active-turn' : ''}">
-            <span>${idx + 1}. ${p.name} ${p.id === myId ? '(You)' : ''}</span>
-            ${isTurn ? '<span class="speaking-tag">🎙️ Speaking</span>' : ''}
+            <span>${idx + 1}. ${esc(p.name)} ${p.id === myId ? '(You)' : ''}</span>
+            ${isTurn ? '<span class="speaking-tag">Speaking</span>' : ''}
           </div>`;
         }).join('');
 
@@ -262,22 +197,19 @@
         document.getElementById('doneSpeakingBtn').classList.toggle('hidden', !isMyTurn);
         document.getElementById('waitingTurnBtn').classList.toggle('hidden', isMyTurn);
         if (activePlayer) {
-          document.getElementById('currentSpeakerName').innerText = activePlayer.name + '...';
+          document.getElementById('currentSpeakerName').innerText = activePlayer.name;
         }
 
         const callerCount = room.voteCallers.length;
         const needed = room.votesNeededToStart;
         const iVotedToCall = room.voteCallers.includes(myId);
-
-        document.getElementById('voteCallCount').innerText = callerCount;
-        document.getElementById('voteCallNeeded').innerText = needed;
         document.getElementById('voteCallFill').style.width = `${Math.min(100, (callerCount / needed) * 100)}%`;
 
         const callBtn = document.getElementById('callVoteBtn');
         callBtn.classList.toggle('active', iVotedToCall);
-        callBtn.innerHTML = iVotedToCall
-          ? `✅ Voted to Start Vote (${callerCount}/${needed}) — Click to Cancel`
-          : `🗳️ Call a Vote (${callerCount}/${needed})`;
+        callBtn.textContent = iVotedToCall
+          ? `Cancel my vote call (${callerCount} of ${needed})`
+          : `Call a vote (${callerCount} of ${needed})`;
       }
 
       if (room.state === 'VOTING') {
@@ -285,10 +217,10 @@
         const container = document.getElementById('voteButtons');
         if (!hasVoted) {
           container.innerHTML = room.players.map(p =>
-            `<button class="secondary" onclick="vote('${p.id}')">🎯 ${p.name}</button>`
+            `<button class="secondary" onclick="vote('${p.id}')">${esc(p.name)}</button>`
           ).join('');
         } else {
-          container.innerHTML = `<div class="player-item" style="justify-content:center; color:var(--success);">✅ Vote locked in! Waiting for everyone else...</div>`;
+          container.innerHTML = `<div class="player-item" style="justify-content:center; color:var(--success);">Vote locked in. Waiting for everyone else...</div>`;
         }
       }
 
@@ -299,14 +231,14 @@
 
     socket.on('gameResults', ({ cheaterName, word, caught, voteBreakdown }) => {
       document.getElementById('resultHeadline').innerText = caught
-        ? '🎉 Cheater Caught!'
-        : '😈 The Cheater Escaped!';
+        ? 'Cheater caught!'
+        : 'The cheater escaped!';
       document.getElementById('revealCheater').innerText = cheaterName;
       document.getElementById('revealWord').innerText = word.toUpperCase();
 
       document.getElementById('voteBreakdownList').innerHTML = voteBreakdown.map(item => `
         <div class="player-item">
-          <span>${item.name} ${item.isCheater ? '🚨' : ''}</span>
+          <span>${esc(item.name)} ${item.isCheater ? '(cheater)' : ''}</span>
           <span>${item.votes} vote${item.votes === 1 ? '' : 's'}</span>
         </div>
       `).join('');
@@ -325,5 +257,6 @@
       document.getElementById(map[state] || 'homeScreen').classList.remove('hidden');
     }
   </script>
+  <script src="/voice.js"></script>
 </body>
 </html>

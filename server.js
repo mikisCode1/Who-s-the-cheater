@@ -72,7 +72,7 @@ io.on('connection', (socket) => {
     rooms[code] = {
       code,
       host: socket.id,
-      players: [{ id: socket.id, name: playerName.trim() || 'Player 1' }],
+      players: [{ id: socket.id, name: String(playerName || '').trim().slice(0, 16) || 'Player 1' }],
       state: 'LOBBY',
       word: null,
       cheaterId: null,
@@ -92,7 +92,7 @@ io.on('connection', (socket) => {
     if (!room) return socket.emit('errorMsg', 'Room not found.');
     if (room.state !== 'LOBBY') return socket.emit('errorMsg', 'Game already in progress.');
 
-    room.players.push({ id: socket.id, name: playerName.trim() || `Player ${room.players.length + 1}` });
+    room.players.push({ id: socket.id, name: String(playerName || '').trim().slice(0, 16) || `Player ${room.players.length + 1}` });
     socket.join(room.code);
     socket.roomCode = room.code;
     io.to(room.code).emit('roomUpdate', getPublicRoom(room));
@@ -179,7 +179,30 @@ io.on('connection', (socket) => {
     io.to(room.code).emit('roomUpdate', getPublicRoom(room));
   });
 
+  // Voice chat: the server only introduces players; audio goes browser to browser.
+  socket.on('voice:join', () => {
+    if (!rooms[socket.roomCode]) return;
+    const channel = `voice:${socket.roomCode}`;
+    socket.emit('voice:peers', [...(io.sockets.adapter.rooms.get(channel) || [])].filter((id) => id !== socket.id));
+    socket.join(channel);
+  });
+
+  socket.on('voice:signal', ({ to, data } = {}) => {
+    const channel = `voice:${socket.roomCode}`;
+    if (socket.rooms.has(channel) && io.sockets.sockets.get(to)?.rooms.has(channel)) {
+      io.to(to).emit('voice:signal', { from: socket.id, data });
+    }
+  });
+
+  function leaveVoice() {
+    const channel = `voice:${socket.roomCode}`;
+    socket.leave(channel);
+    io.to(channel).emit('voice:left', socket.id);
+  }
+  socket.on('voice:leave', leaveVoice);
+
   socket.on('disconnect', () => {
+    leaveVoice();
     const room = rooms[socket.roomCode];
     if (!room) return;
 
@@ -205,6 +228,15 @@ io.on('connection', (socket) => {
         room.votes = {};
         room.voteCallers.clear();
       }
+    }
+
+    // Don't let a leaver stall the vote.
+    if (room.state === 'VOTING') {
+      delete room.votes[socket.id];
+      for (const [voter, target] of Object.entries(room.votes)) {
+        if (target === socket.id) delete room.votes[voter];
+      }
+      if (Object.keys(room.votes).length >= room.players.length) return revealResults(room);
     }
 
     io.to(room.code).emit('roomUpdate', getPublicRoom(room));
